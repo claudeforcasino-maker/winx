@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЗАРЯ — виртуальное казино</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0F1229;
+    --panel: #171B3A;
+    --panel-2: #1F2450;
+    --gold: #E7B24E;
+    --magenta: #FF3E7F;
+    --teal: #2FE6C2;
+    --text: #F1EFE6;
+    --muted: #8A8FBF;
+    --lose: #FF5A5A;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(255,62,127,0.08), transparent 55%),
+      radial-gradient(ellipse at 80% 100%, rgba(47,230,194,0.08), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100vh;
+    padding:20px;
+  }
+  .pixel{font-family:'Press Start 2P', monospace;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+
+  .wrap{max-width:960px;margin:0 auto;}
+  header{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    flex-wrap:wrap;
+    padding:18px 22px;
+    background:var(--panel);
+    border-radius:14px;
+    border:1px solid rgba(231,178,78,0.25);
+    margin-bottom:18px;
+  }
+  .logo{display:flex; align-items:center; gap:12px;}
+  .logo .mark{
+    font-size:22px; color:var(--bg); background:var(--gold);
+    width:44px;height:44px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 3px rgba(231,178,78,0.2);
+  }
+  .logo h1{font-size:15px; letter-spacing:1px; margin:0;}
+  .logo p{margin:2px 0 0; color:var(--muted); font-size:12px;}
+
+  .balance-box{
+    display:flex; align-items:center; gap:14px;
+    background:var(--panel-2);
+    border-radius:12px;
+    padding:10px 16px;
+    border:1px solid rgba(255,255,255,0.06);
+  }
+  .balance-box .label{font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase;}
+  .balance-box .amount{font-size:20px; color:var(--gold); font-weight:700;}
+  .deposit-btn{
+    background:linear-gradient(135deg, var(--teal), #1fc4a8);
+    color:#052923; border:none; border-radius:10px;
+    padding:10px 16px; font-weight:700; font-size:13px;
+    cursor:pointer; letter-spacing:0.3px;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  .deposit-btn:hover{transform:translateY(-1px); filter:brightness(1.08);}
+  .deposit-btn:active{transform:translateY(0);}
+
+  .disclaimer{
+    font-size:11px; color:var(--muted); text-align:center; margin:6px 0 18px;
+    line-height:1.5;
+  }
+
+  nav{display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;}
+  nav button{
+    flex:1; min-width:130px;
+    background:var(--panel); color:var(--muted);
+    border:1px solid rgba(255,255,255,0.06);
+    padding:14px 10px; border-radius:12px;
+    font-family:'Space Grotesk'; font-weight:700; font-size:13px;
+    cursor:pointer; transition:all .15s ease;
+  }
+  nav button.active{
+    color:var(--bg); background:var(--gold);
+    box-shadow:0 6px 18px rgba(231,178,78,0.25);
+  }
+
+  .panel{
+    position:relative;
+    background:var(--panel);
+    border-radius:18px;
+    padding:26px;
+    display:none;
+    overflow:hidden;
+  }
+  .panel.active{display:block;}
+  .marquee{
+    position:absolute; inset:0; border-radius:18px; pointer-events:none;
+    padding:4px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 10px, transparent 10px 26px);
+    background-size:36px 100%;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: bulbs 900ms steps(1) infinite;
+    opacity:0.9;
+  }
+  @keyframes bulbs{0%{background-position:0 0;} 100%{background-position:36px 0;}}
+  .panel-inner{position:relative; z-index:1;}
+  .game-title{font-size:13px; margin:0 0 4px; color:var(--gold);}
+  .game-sub{color:var(--muted); font-size:12.5px; margin:0 0 22px;}
+
+  .bet-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;}
+  .bet-row label{font-size:12px; color:var(--muted);}
+  .bet-input{
+    background:var(--panel-2); border:1px solid rgba(255,255,255,0.08);
+    color:var(--text); border-radius:8px; padding:8px 10px; width:100px;
+    font-family:'JetBrains Mono'; font-size:14px;
+  }
+  .chip{
+    background:var(--panel-2); color:var(--text); border:1px solid rgba(255,255,255,0.08);
+    border-radius:8px; padding:7px 12px; font-size:12px; cursor:pointer; font-weight:600;
+  }
+  .chip:hover{border-color:var(--gold);}
+  .chip.active{background:var(--gold); color:var(--bg); border-color:var(--gold);}
+  .action-btn{
+    background:linear-gradient(135deg, var(--magenta), #d81d5f);
+    color:#fff; border:none; border-radius:10px;
+    padding:12px 26px; font-weight:700; font-size:14px;
+    cursor:pointer; letter-spacing:0.3px;
+  }
+  .action-btn:disabled{opacity:0.45; cursor:not-allowed;}
+  .action-btn.cashout{background:linear-gradient(135deg, var(--gold), #c78f2e); color:#241a02;}
+  .result-msg{margin-top:14px; font-size:13px; min-height:20px; font-weight:600;}
+  .result-msg.win{color:var(--teal);}
+  .result-msg.lose{color:var(--lose);}
+  .freespin-badge{
+    display:inline-block; margin-left:10px; background:var(--magenta); color:#fff;
+    font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px;
+  }
+
+  /* ===== SLOT (5x4, реальные крутящиеся барабаны) ===== */
+  .reels{
+    display:flex; gap:6px; margin-bottom:20px;
+    background:linear-gradient(180deg, rgba(231,178,78,0.12), transparent 40%);
+    padding:8px; border-radius:14px; border:1px solid rgba(231,178,78,0.2);
+    width:max-content;
+  }
+  .reel-col{
+    width:62px; height:248px; overflow:hidden; position:relative;
+    background:var(--panel-2); border-radius:8px; border:2px solid rgba(231,178,78,0.18);
+  }
+  .reel-col::before, .reel-col::after{
+    content:''; position:absolute; left:0; right:0; height:20px; z-index:2; pointer-events:none;
+  }
+  .reel-col::before{ top:0; background:linear-gradient(var(--panel-2), transparent); }
+  .reel-col::after{ bottom:0; background:linear-gradient(transparent, var(--panel-2)); }
+  .reel-strip{ display:flex; flex-direction:column; will-change:transform; }
+  .reel-strip .sym{
+    height:62px; display:flex; align-items:center; justify-content:center; font-size:27px;
+  }
+  .reel-strip .sym.star-cell{
+    animation: star-glow 1.1s ease-in-out infinite; border-radius:8px;
+  }
+  @keyframes star-glow{
+    0%,100%{box-shadow:0 0 8px 1px rgba(231,178,78,0.4) inset; background:transparent;}
+    50%{box-shadow:0 0 22px 6px rgba(231,178,78,0.85) inset; background:#2c2510;}
+  }
+  .keyhint{
+    font-size:11px; color:var(--muted); margin-top:-8px; margin-bottom:16px;
+  }
+  .keyhint kbd{
+    background:var(--panel-2); border:1px solid rgba(255,255,255,0.15); border-radius:4px;
+    padding:1px 6px; font-family:'JetBrains Mono'; color:var(--text);
+  }
+  .paytable{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:18px;
+    font-size:12px; color:var(--muted);
+  }
+  .paytable div{background:var(--panel-2); border-radius:8px; padding:8px; text-align:center;}
+  .paytable b{color:var(--gold); display:block; font-size:16px;}
+  .paytable.bonus-note{grid-template-columns:1fr; margin-top:8px;}
+  .paytable.bonus-note div{text-align:left; color:var(--text); font-size:12px;}
+
+  /* ===== WHEEL (gauge) ===== */
+  .wheel-area{display:flex; gap:36px; align-items:center; flex-wrap:wrap; justify-content:center;}
+  .gauge-wrap{position:relative; width:260px; height:260px;}
+  .gauge-center{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; pointer-events:none;
+  }
+  .gauge-center .mult{font-size:26px; font-weight:700; color:var(--gold); font-family:'JetBrains Mono';}
+  .gauge-center .chance{font-size:12px; color:var(--muted); margin-top:6px;}
+  .wheel-controls{min-width:240px;}
+  #needle{
+    transform-box: view-box;
+    transform-origin: 100px 100px;
+    transition: transform 4s cubic-bezier(.12,.8,.15,1);
+  }
+  .slider-row{margin-bottom:16px;}
+  .slider-row input[type=range]{
+    width:100%; accent-color: var(--magenta); margin-top:8px;
+  }
+  .slider-value{display:flex; justify-content:space-between; font-size:12px; color:var(--muted);}
+  .slider-value b{color:var(--gold); font-size:15px;}
+
+  /* ===== COIN ===== */
+  .coin-area{display:flex; flex-direction:column; align-items:center; gap:20px;}
+  .coin-scene{width:140px; height:140px; perspective:600px;}
+  .coin{
+    width:100%; height:100%; position:relative; transform-style:preserve-3d;
+    transition: transform 1.6s cubic-bezier(.2,.7,.2,1);
+  }
+  .coin-face{
+    position:absolute; inset:0; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px; font-weight:700; backface-visibility:hidden;
+    border:5px solid #c78f2e; font-family:'Press Start 2P';
+  }
+  .coin-face.front{background:radial-gradient(circle at 35% 30%, #ffe6a8, var(--gold)); color:#241a02;}
+  .coin-face.back{background:radial-gradient(circle at 35% 30%, #ffd9e8, var(--magenta)); color:#3a0018; transform:rotateY(180deg);}
+  .side-picker{display:flex; gap:10px;}
+  .side-btn{
+    background:var(--panel-2); color:var(--text); border:2px solid rgba(255,255,255,0.08);
+    border-radius:10px; padding:10px 20px; font-weight:700; font-size:13px; cursor:pointer;
+  }
+  .side-btn.active{border-color:var(--gold); color:var(--gold);}
+  .side-btn:disabled{opacity:0.4; cursor:not-allowed;}
+  .streak-box{
+    background:var(--panel-2); border-radius:10px; padding:8px 16px;
+    border:1px solid rgba(231,178,78,0.3);
+  }
+  .streak-label{font-size:12.5px; color:var(--muted);}
+  .streak-label b{color:var(--gold);}
+  .streak-actions{display:flex; gap:12px; margin-top:4px; flex-wrap:wrap; justify-content:center;}
+
+  /* ===== LUCKY JET ===== */
+  .jet-history{
+    display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;
+  }
+  .jet-history .pill{
+    font-family:'JetBrains Mono'; font-size:11.5px; font-weight:700;
+    padding:4px 9px; border-radius:20px; background:var(--panel-2); color:var(--muted);
+  }
+  .jet-history .pill.lo{color:#ff8a8a;}
+  .jet-history .pill.mid{color:var(--teal);}
+  .jet-history .pill.hi{color:var(--gold);}
+  .jet-history .pill.mega{color:var(--magenta); background:rgba(255,62,127,0.14);}
+  .jet-graph{
+    background:var(--panel-2); border-radius:14px; height:230px; position:relative;
+    overflow:hidden; margin-bottom:18px; border:1px solid rgba(255,255,255,0.06);
+  }
+  .jet-graph.shake{animation: shake .4s ease;}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0);} 20%{transform:translate(-4px,3px);}
+    40%{transform:translate(4px,-3px);} 60%{transform:translate(-3px,-2px);} 80%{transform:translate(3px,2px);}
+  }
+  .jet-flash{
+    position:absolute; inset:0; background:radial-gradient(circle, rgba(255,90,90,0.55), transparent 70%);
+    opacity:0; pointer-events:none; z-index:4;
+  }
+  .jet-flash.active{animation: flash .5s ease;}
+  @keyframes flash{0%{opacity:1;} 100%{opacity:0;}}
+  .jet-mult{
+    position:absolute; top:14px; left:50%; transform:translateX(-50%);
+    font-size:32px; font-weight:700; color:var(--teal); font-family:'JetBrains Mono'; z-index:3;
+  }
+  .jet-status{
+    position:absolute; top:56px; left:50%; transform:translateX(-50%);
+    font-size:12px; color:var(--muted); z-index:3; white-space:nowrap;
+  }
+  .jet-countdown-bar{
+    position:absolute; left:16px; right:16px; top:82px; height:4px; z-index:3;
+    background:rgba(255,255,255,0.08); border-radius:2px; overflow:hidden;
+  }
+  .jet-countdown-fill{height:100%; width:100%; background:var(--gold); transition:width 100ms linear;}
+  #jetCanvas{position:absolute; inset:0;}
+  .jet-plane{position:absolute; font-size:24px; z-index:2; filter:drop-shadow(0 0 6px rgba(47,230,194,0.8));}
+  .jet-controls{display:flex; gap:12px; flex-wrap:wrap; align-items:center;}
+
+  footer{text-align:center; color:var(--muted); font-size:11px; margin-top:24px; line-height:1.6;}
+
+  @media (prefers-reduced-motion: reduce){
+    .marquee{animation:none;} .reel-strip{transition:none !important;} .sym.star-cell{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <div class="mark pixel" style="font-size:16px;">З</div>
+      <div><h1 class="pixel">ЗАРЯ</h1><p>виртуальное казино · без реальных денег</p></div>
+    </div>
+    <div class="balance-box">
+      <div><div class="label">Баланс</div><div class="amount mono" id="balanceDisplay">0 ₡</div></div>
+      <button class="deposit-btn" id="depositBtn">+ 1000 ₡ пополнить</button>
+    </div>
+  </header>
+
+  <p class="disclaimer">Это игрушечное казино для личного развлечения. Валюта ₡ — вымышленная, ничего не стоит, реальные деньги никогда не участвуют.</p>
+
+  <nav>
+    <button class="tab-btn active" data-tab="slot">🎰 Слот</button>
+    <button class="tab-btn" data-tab="wheel">🎡 Апгрейд</button>
+    <button class="tab-btn" data-tab="coin">🪙 Монетка</button>
+    <button class="tab-btn" data-tab="jet">✈️ Lucky Jet</button>
+  </nav>
+
+  <!-- SLOT -->
+  <section class="panel active" id="panel-slot">
+    <div class="marquee"></div>
+    <div class="panel-inner">
+      <h2 class="game-title pixel">СЛОТ</h2>
+      <p class="game-sub">5×4 поле, 4 линии. Собери одинаковые символы подряд слева направо (от 3 штук) в любой из 4 строк. 3+ ⭐ на поле — фриспины!<span class="freespin-badge" id="freespinBadge" style="display:none;"></span></p>
+
+      <div class="reels" id="reelsGrid"></div>
+
+      <div class="bet-row">
+        <label>Ставка:</label>
+        <input class="bet-input mono" id="slotBet" type="number" value="50" min="10" step="10">
+        <button class="chip" data-bet="10">10</button>
+        <button class="chip" data-bet="50">50</button>
+        <button class="chip" data-bet="100">100</button>
+        <button class="chip" data-bet="500">500</button>
+      </div>
+
+      <button class="action-btn" id="spinBtn">Крутить</button>
+      <p class="keyhint"><kbd>Пробел</kbd> / <kbd>Enter</kbd> — крутить. Зажми — турбоспин.</p>
+      <div class="result-msg" id="slotResult"></div>
+
+      <div class="paytable">
+        <div><b>7️⃣ ×50</b>за 3 подряд</div>
+        <div><b>💎 ×20</b>за 3 подряд</div>
+        <div><b>🔔 ×12</b>за 3 подряд</div>
+        <div><b>🍀 ×9</b>за 3 подряд</div>
+        <div><b>🍋 ×6</b>за 3 подряд</div>
+        <div><b>🍒 ×4</b>за 3 подряд</div>
+      </div>
+      <div class="paytable bonus-note">
+        <div>За 4 подряд — множитель ×2.2, за все 5 — ×5. ⭐ — бонусный символ: 3 на поле = 8 фриспинов, 4 = 12, 5 = 18, 6+ = 25. Во время фриспинов ставка не списывается.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHEEL / UPGRADE -->
+  <section class="panel" id="panel-wheel">
+    <div class="marquee"></div>
+    <div class="panel-inner">
+      <h2 class="game-title pixel">АПГРЕЙД</h2>
+      <p class="game-sub">Выбери множитель — чем выше, тем меньше шанс (закрашенная дуга). Стрелка попадёт в неё — забираешь.</p>
+
+      <div class="wheel-area">
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 200 200" width="260" height="260" style="overflow:visible;">
+            <defs>
+              <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2FE6C2"/>
+                <stop offset="55%" stop-color="#E7B24E"/>
+                <stop offset="100%" stop-color="#FF3E7F"/>
+              </linearGradient>
+            </defs>
+            <g id="ticks"></g>
+            <circle cx="100" cy="100" r="82" fill="none" stroke="#232853" stroke-width="14"/>
+            <circle id="chanceArc" cx="100" cy="100" r="82" fill="none" stroke="url(#arcGrad)"
+                    stroke-width="14" stroke-linecap="round" transform="rotate(-90 100 100)"/>
+            <g id="needle">
+              <polygon points="100,10 92,28 108,28" fill="#FF3E7F" stroke="#0F1229" stroke-width="1.5"/>
+              <circle cx="100" cy="28" r="3" fill="#0F1229"/>
+            </g>
+          </svg>
+          <div class="gauge-center">
+            <div class="mult mono" id="gaugeMultLabel">×2.00</div>
+            <div class="chance" id="gaugeChanceLabel">шанс 48%</div>
+          </div>
+        </div>
+
+        <div class="wheel-controls">
+          <div class="bet-row" style="margin-bottom:16px;">
+            <label>Ставка:</label>
+            <input class="bet-input mono" id="wheelBet" type="number" value="100" min="10" step="10">
+          </div>
+          <div class="slider-row">
+            <div class="slider-value"><span>Множитель</span><b id="multValueLabel">×2.00</b></div>
+            <input type="range" id="multSlider" min="1.1" max="20" step="0.1" value="2">
+          </div>
+          <div class="bet-row">
+            <button class="chip" data-mult="1.5">×1.5</button>
+            <button class="chip" data-mult="2">×2</button>
+            <button class="chip" data-mult="3">×3</button>
+            <button class="chip" data-mult="5">×5</button>
+            <button class="chip" data-mult="10">×10</button>
+          </div>
+          <button class="action-btn" id="spinWheelBtn" style="margin-top:10px;">Крутить</button>
+          <div class="result-msg" id="wheelResult"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COIN -->
+  <section class="panel" id="panel-coin">
+    <div class="marquee"></div>
+    <div class="panel-inner">
+      <h2 class="game-title pixel">МОНЕТКА</h2>
+      <p class="game-sub">Орёл или решка — угадал сторону, забрал ×2 от ставки. Угадываешь подряд — выигрыш растёт, можно забрать в любой момент.</p>
+
+      <div class="coin-area">
+        <div class="coin-scene"><div class="coin" id="coin">
+          <div class="coin-face front">ОРЁЛ</div>
+          <div class="coin-face back">РЕШКА</div>
+        </div></div>
+
+        <div class="streak-box" id="streakBox" style="display:none;">
+          <div class="streak-label">Серия: <b id="streakCount">0</b> · текущий выигрыш <b id="streakAmount" class="mono">0 ₡</b></div>
+        </div>
+
+        <div class="side-picker">
+          <button class="side-btn active" id="sideOrel" data-side="orel">🦅 Орёл</button>
+          <button class="side-btn" id="sideReshka" data-side="reshka">🪙 Решка</button>
+        </div>
+
+        <div class="bet-row" id="coinBetRow">
+          <label>Ставка:</label>
+          <input class="bet-input mono" id="coinBet" type="number" value="100" min="10" step="10">
+          <button class="chip" data-cbet="50">50</button>
+          <button class="chip" data-cbet="100">100</button>
+          <button class="chip" data-cbet="500">500</button>
+        </div>
+
+        <button class="action-btn" id="coinFlipBtn">Подбросить</button>
+        <div class="streak-actions" id="streakActions" style="display:none;">
+          <button class="action-btn cashout" id="streakCashoutBtn">Забрать <span id="cashoutAmountLabel">0</span> ₡</button>
+          <button class="action-btn" id="streakContinueBtn">Продолжить на ×2</button>
+        </div>
+        <div class="result-msg" id="coinResult"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LUCKY JET -->
+  <section class="panel" id="panel-jet">
+    <div class="marquee"></div>
+    <div class="panel-inner">
+      <h2 class="game-title pixel">LUCKY JET</h2>
+      <p class="game-sub">Раунды идут непрерывно. Поставь до старта или пропусти раунд. Если заберёшь до краха — раунд всё равно долетит до конца, чтобы ты увидел, на каком коэффициенте он завершился.</p>
+
+      <div class="jet-history" id="jetHistory"></div>
+
+      <div class="jet-graph" id="jetGraph">
+        <div class="jet-flash" id="jetFlash"></div>
+        <div class="jet-mult mono" id="jetMultDisplay">1.00×</div>
+        <div class="jet-status" id="jetStatus">Приём ставок...</div>
+        <div class="jet-countdown-bar"><div class="jet-countdown-fill" id="jetCountdownFill"></div></div>
+        <canvas id="jetCanvas"></canvas>
+        <div class="jet-plane" id="jetPlane">🚀</div>
+      </div>
+
+      <div class="jet-controls">
+        <label style="font-size:12px;color:var(--muted);">Ставка:</label>
+        <input class="bet-input mono" id="jetBet" type="number" value="100" min="10" step="10">
+        <button class="action-btn" id="jetStartBtn">Поставить</button>
+        <button class="action-btn cashout" id="jetCashoutBtn" disabled>Забрать 🪂</button>
+      </div>
+      <div class="result-msg" id="jetResult"></div>
+    </div>
+  </section>
+
+  <footer>Сделано только для развлечения. Ничего не покупается и не выводится — это просто игра с виртуальными числами.</footer>
+</div>
+
+<script>
+/* ================= Balance & storage ================= */
+let balance = 1000;
+const balanceDisplay = document.getElementById('balanceDisplay');
+
+async function loadBalance(){
+  try{
+    if(window.storage){
+      const res = await window.storage.get('zarya_balance');
+      if(res && res.value != null) balance = JSON.parse(res.value);
+    }
+  }catch(e){}
+  renderBalance();
+}
+async function saveBalance(){
+  renderBalance();
+  try{ if(window.storage) await window.storage.set('zarya_balance', JSON.stringify(balance)); }catch(e){}
+}
+function renderBalance(){ balanceDisplay.textContent = Math.round(balance).toLocaleString('ru-RU') + ' ₡'; }
+document.getElementById('depositBtn').addEventListener('click', ()=>{ balance += 1000; saveBalance(); });
+loadBalance();
+
+/* ================= Tabs ================= */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab === 'jet' && typeof resizeCanvas === 'function') resizeCanvas();
+  });
+});
+
+/* ================= SLOT (5x4, реальные барабаны, ways-pay, scatter freespins) ================= */
+const COLS = 5, ROWS = 4;
+const slotSymbols = ['🍒','🍋','🔔','🍀','💎','7️⃣','⭐'];
+const slotWeights =  [26,   22,   16,   13,   9,    4,    3  ];
+const slotPayout = {'7️⃣':50,'💎':20,'🔔':12,'🍀':9,'🍋':6,'🍒':4};
+function payoutForRun(sym, len, bet){
+  const base = slotPayout[sym];
+  if(!base || len<3) return 0;
+  const scale = len===3 ? 1 : (len===4 ? 2.2 : 5);
+  return Math.floor(bet*base*scale);
+}
+const slotBetInput = document.getElementById('slotBet');
+const slotResult = document.getElementById('slotResult');
+const spinBtn = document.getElementById('spinBtn');
+const freespinBadge = document.getElementById('freespinBadge');
+const reelsGrid = document.getElementById('reelsGrid');
+let freeSpinsLeft = 0;
+let slotSpinning = false;
+
+document.querySelectorAll('[data-bet]').forEach(c=> c.addEventListener('click', ()=> slotBetInput.value = c.dataset.bet));
+
+function weightedRandom(items, weights){
+  const total = weights.reduce((a,b)=>a+b,0);
+  let rnd = Math.random()*total;
+  for(let i=0;i<items.length;i++){ if(rnd < weights[i]) return items[i]; rnd -= weights[i]; }
+  return items[items.length-1];
+}
+
+// build reel columns, each a scrollable strip
+const CELL_H = 62;
+const strips = [];
+for(let c=0;c<COLS;c++){
+  const col = document.createElement('div');
+  col.className = 'reel-col';
+  const strip = document.createElement('div');
+  strip.className = 'reel-strip';
+  col.appendChild(strip);
+  reelsGrid.appendChild(col);
+  strips.push(strip);
+}
+
+function makeSymDiv(sym){
+  const d = document.createElement('div');
+  d.className = 'sym';
+  d.textContent = sym;
+  return d;
+}
+
+// initial static display
+strips.forEach(strip=>{
+  for(let r=0;r<ROWS;r++) strip.appendChild(makeSymDiv(weightedRandom(slotSymbols, slotWeights)));
+});
+
+function updateFreespinBadge(){
+  if(freeSpinsLeft>0){ freespinBadge.style.display='inline-block'; freespinBadge.textContent = 'Фриспины: '+freeSpinsLeft; }
+  else{ freespinBadge.style.display='none'; }
+}
+updateFreespinBadge();
+
+function spinColumn(strip, finalSymbols, bufferCount, duration, delay){
+  return new Promise(resolve=>{
+    // массив сверху вниз: [final0..finalN, ...случайные заполнители]
+    const arr = [...finalSymbols];
+    for(let i=0;i<bufferCount;i++) arr.push(weightedRandom(slotSymbols, slotWeights));
+
+    strip.innerHTML = '';
+    arr.forEach(sym=> strip.appendChild(makeSymDiv(sym)));
+
+    strip.style.transition = 'none';
+    strip.style.transform = `translateY(-${bufferCount*CELL_H}px)`;
+    // force reflow so the jump above applies before the animated transition starts
+    void strip.offsetHeight;
+
+    setTimeout(()=>{
+      strip.style.transition = `transform ${duration}ms cubic-bezier(.13,.85,.3,1)`;
+      strip.style.transform = 'translateY(0px)';
+      setTimeout(()=>{
+        // mark bonus symbols with glow after settling
+        [...strip.children].slice(0,ROWS).forEach(cell=>{
+          if(cell.textContent==='⭐') cell.classList.add('star-cell');
+        });
+        resolve();
+      }, duration + 40);
+    }, delay);
+  });
+}
+
+async function doSpin(turbo){
+  if(slotSpinning) return;
+  const bet = Math.max(10, Math.floor(Number(slotBetInput.value)||0));
+  const isFree = freeSpinsLeft > 0;
+  if(!isFree && bet > balance){ slotResult.textContent = 'Недостаточно ₡ на балансе.'; slotResult.className='result-msg lose'; return; }
+  if(!isFree){ balance -= bet; saveBalance(); }
+  slotSpinning = true;
+  spinBtn.disabled = true;
+  slotResult.textContent = ''; slotResult.className = 'result-msg';
+
+  const finalGrid = [];
+  for(let c=0;c<COLS;c++){
+    const col = [];
+    for(let r=0;r<ROWS;r++) col.push(weightedRandom(slotSymbols, slotWeights));
+    finalGrid.push(col);
+  }
+
+  const bufferCount = turbo ? 8 : 20;
+  const baseDuration = turbo ? 260 : 850;
+  const stagger = turbo ? 60 : 160;
+
+  await Promise.all(strips.map((strip,i)=>
+    spinColumn(strip, finalGrid[i], bufferCount, baseDuration + i*100, i*stagger)
+  ));
+
+  resolveSlot(finalGrid, bet, isFree);
+  spinBtn.disabled = false;
+  slotSpinning = false;
+}
+
+spinBtn.addEventListener('click', ()=> doSpin(false));
+
+function resolveSlot(grid, bet, wasFree){
+  let win = 0;
+  const messages = [];
+
+  // ways-pay: в каждой из ROWS строк считаем непрерывное совпадение слева направо
+  for(let row=0; row<ROWS; row++){
+    const sym = grid[0][row];
+    let len = 1;
+    for(let c=1;c<COLS;c++){
+      if(grid[c][row]===sym) len++; else break;
+    }
+    const w = payoutForRun(sym, len, bet);
+    if(w>0){
+      win += w;
+      messages.push(`ряд ${row+1}: ${len}× ${sym}`);
+    }
+  }
+
+  // scatter stars anywhere on the grid
+  let starCount = 0;
+  grid.forEach(col=> col.forEach(sym=>{ if(sym==='⭐') starCount++; }));
+  let gotFreespins = 0;
+  if(starCount >= 3){
+    gotFreespins = starCount===3 ? 8 : (starCount===4 ? 12 : (starCount===5 ? 18 : 25));
+    freeSpinsLeft += gotFreespins;
+  }
+  if(wasFree && freeSpinsLeft>0) freeSpinsLeft--;
+  updateFreespinBadge();
+
+  if(win>0){ balance += win; saveBalance(); }
+
+  let text = '';
+  if(win>0) text += `Выигрыш: +${win} ₡ (${messages.join(', ')}). `;
+  if(gotFreespins>0) text += `⭐ ×${starCount} — начислено ${gotFreespins} фриспинов!`;
+  if(!text) text = wasFree ? 'Фриспин мимо.' : `Мимо. Ставка ${bet} ₡ сгорела.`;
+
+  slotResult.textContent = text;
+  slotResult.className = 'result-msg ' + (win>0 || gotFreespins>0 ? 'win' : 'lose');
+}
+
+// клавиатура: пробел/энтер — спин, зажатие — турбоспин
+let spinKeyDown = false, turboTimeout = null, turboInterval = null;
+function isTypingTarget(el){ return el && (el.tagName==='INPUT' || el.tagName==='TEXTAREA'); }
+function slotTabActive(){ return document.getElementById('panel-slot').classList.contains('active'); }
+
+document.addEventListener('keydown', (e)=>{
+  if((e.code==='Space' || e.code==='Enter') && slotTabActive() && !isTypingTarget(document.activeElement)){
+    e.preventDefault();
+    if(spinKeyDown) return;
+    spinKeyDown = true;
+    doSpin(false);
+    turboTimeout = setTimeout(()=>{
+      turboInterval = setInterval(()=>{ if(!slotSpinning) doSpin(true); }, 90);
+    }, 450);
+  }
+});
+document.addEventListener('keyup', (e)=>{
+  if(e.code==='Space' || e.code==='Enter'){
+    spinKeyDown = false;
+    clearTimeout(turboTimeout);
+    clearInterval(turboInterval);
+  }
+});
+
+/* ================= WHEEL / UPGRADE (gauge) ================= */
+const multSlider = document.getElementById('multSlider');
+const multValueLabel = document.getElementById('multValueLabel');
+const gaugeMultLabel = document.getElementById('gaugeMultLabel');
+const gaugeChanceLabel = document.getElementById('gaugeChanceLabel');
+const chanceArc = document.getElementById('chanceArc');
+const needle = document.getElementById('needle');
+const ticksGroup = document.getElementById('ticks');
+const wheelBetInput = document.getElementById('wheelBet');
+const wheelResult = document.getElementById('wheelResult');
+const spinWheelBtn = document.getElementById('spinWheelBtn');
+const R = 82, CIRC = 2*Math.PI*R;
+const HOUSE_EDGE = 0.97;
+let needleRotation = 0;
+
+// draw tick marks
+for(let i=0;i<36;i++){
+  const angle = i*10;
+  const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+  line.setAttribute('x1','100'); line.setAttribute('y1','8');
+  line.setAttribute('x2','100'); line.setAttribute('y2', i%3===0 ? '18' : '14');
+  line.setAttribute('stroke', 'rgba(255,255,255,0.25)');
+  line.setAttribute('stroke-width','2');
+  line.setAttribute('transform', `rotate(${angle} 100 100)`);
+  ticksGroup.appendChild(line);
+}
+
+function chanceForMult(m){ return Math.max(1, Math.min(90, (HOUSE_EDGE*100)/m)); }
+
+function updateGauge(){
+  const m = Number(multSlider.value);
+  const chance = chanceForMult(m);
+  multValueLabel.textContent = '×'+m.toFixed(2);
+  gaugeMultLabel.textContent = '×'+m.toFixed(2);
+  gaugeChanceLabel.textContent = 'шанс '+chance.toFixed(1)+'%';
+  const arcLen = (chance/100)*CIRC;
+  chanceArc.setAttribute('stroke-dasharray', `${arcLen} ${CIRC-arcLen}`);
+}
+multSlider.addEventListener('input', updateGauge);
+document.querySelectorAll('[data-mult]').forEach(c=>{
+  c.addEventListener('click', ()=>{ multSlider.value = c.dataset.mult; updateGauge(); });
+});
+updateGauge();
+
+spinWheelBtn.addEventListener('click', ()=>{
+  const bet = Math.max(10, Math.floor(Number(wheelBetInput.value)||0));
+  if(bet > balance){ wheelResult.textContent='Недостаточно ₡ на балансе.'; wheelResult.className='result-msg lose'; return; }
+  const m = Number(multSlider.value);
+  const chance = chanceForMult(m);
+  balance -= bet; saveBalance();
+  spinWheelBtn.disabled = true; multSlider.disabled = true;
+  wheelResult.textContent = ''; wheelResult.className = 'result-msg';
+
+  const targetAngle = Math.random()*360;
+  const isWin = targetAngle < (chance/100*360);
+  const extraSpins = 6*360;
+  needleRotation += extraSpins + ((targetAngle - (needleRotation % 360)) + 360) % 360;
+  needle.style.transform = `rotate(${needleRotation}deg)`;
+
+  setTimeout(()=>{
+    if(isWin){
+      const win = Math.floor(bet*m);
+      balance += win; saveBalance();
+      wheelResult.textContent = `Стрелка в зоне! ×${m.toFixed(2)} — выигрыш +${win} ₡`;
+      wheelResult.className = 'result-msg win';
+    } else {
+      wheelResult.textContent = `Мимо зоны. Ставка ${bet} ₡ сгорела.`;
+      wheelResult.className = 'result-msg lose';
+    }
+    spinWheelBtn.disabled = false; multSlider.disabled = false;
+  }, 4100);
+});
+
+/* ================= COIN (со стриком) ================= */
+const coinEl = document.getElementById('coin');
+const coinBetInput = document.getElementById('coinBet');
+const coinBetRow = document.getElementById('coinBetRow');
+const coinResult = document.getElementById('coinResult');
+const coinFlipBtn = document.getElementById('coinFlipBtn');
+const streakBox = document.getElementById('streakBox');
+const streakCount = document.getElementById('streakCount');
+const streakAmount = document.getElementById('streakAmount');
+const streakActions = document.getElementById('streakActions');
+const streakCashoutBtn = document.getElementById('streakCashoutBtn');
+const streakContinueBtn = document.getElementById('streakContinueBtn');
+const cashoutAmountLabel = document.getElementById('cashoutAmountLabel');
+
+let chosenSide = 'orel';
+let coinRotation = 0;
+let streakActive = false;
+let streakWins = 0;
+let streakWinAmount = 0;
+
+document.getElementById('sideOrel').addEventListener('click', ()=>{
+  chosenSide='orel';
+  document.getElementById('sideOrel').classList.add('active');
+  document.getElementById('sideReshka').classList.remove('active');
+});
+document.getElementById('sideReshka').addEventListener('click', ()=>{
+  chosenSide='reshka';
+  document.getElementById('sideReshka').classList.add('active');
+  document.getElementById('sideOrel').classList.remove('active');
+});
+document.querySelectorAll('[data-cbet]').forEach(c=> c.addEventListener('click', ()=> coinBetInput.value = c.dataset.cbet));
+
+function startStreakUI(){
+  streakActive = true;
+  coinBetRow.style.display = 'none';
+  coinFlipBtn.style.display = 'none';
+  streakBox.style.display = 'block';
+  streakActions.style.display = 'flex';
+}
+function endStreakUI(){
+  streakActive = false;
+  streakWins = 0; streakWinAmount = 0;
+  coinBetRow.style.display = 'flex';
+  coinFlipBtn.style.display = 'inline-block';
+  streakBox.style.display = 'none';
+  streakActions.style.display = 'none';
+}
+function updateStreakLabels(){
+  streakCount.textContent = streakWins;
+  streakAmount.textContent = streakWinAmount.toLocaleString('ru-RU') + ' ₡';
+  cashoutAmountLabel.textContent = streakWinAmount.toLocaleString('ru-RU');
+}
+
+function doFlip(stakeForThisFlip){
+  coinFlipBtn.disabled = true;
+  streakCashoutBtn.disabled = true;
+  streakContinueBtn.disabled = true;
+  document.getElementById('sideOrel').disabled = true;
+  document.getElementById('sideReshka').disabled = true;
+  coinResult.textContent = ''; coinResult.className = 'result-msg';
+
+  const pickedSide = chosenSide; // фиксируем выбор на момент броска, а не на момент приземления
+  const outcome = Math.random() < 0.5 ? 'orel' : 'reshka';
+  const targetSpin180 = outcome === 'reshka' ? 180 : 0;
+  const currentBase = Math.floor(coinRotation/360)*360;
+  coinRotation = currentBase + 6*360 + targetSpin180;
+  coinEl.style.transform = `rotateY(${coinRotation}deg)`;
+
+  setTimeout(()=>{
+    document.getElementById('sideOrel').disabled = false;
+    document.getElementById('sideReshka').disabled = false;
+    if(outcome === pickedSide){
+      streakWins++;
+      streakWinAmount = streakWinAmount > 0 ? streakWinAmount*2 : stakeForThisFlip*2;
+      updateStreakLabels();
+      startStreakUI();
+      coinResult.textContent = `Выпал(а) ${outcome==='orel'?'Орёл':'Решка'} — угадал! Серия ${streakWins}, можно забрать или продолжить.`;
+      coinResult.className = 'result-msg win';
+      streakCashoutBtn.disabled = false;
+      streakContinueBtn.disabled = false;
+    } else {
+      const lost = streakActive ? streakWinAmount : stakeForThisFlip;
+      coinResult.textContent = streakActive
+        ? `Выпал(а) ${outcome==='orel'?'Орёл':'Решка'} — серия оборвалась. Накопленный выигрыш ${lost} ₡ сгорел.`
+        : `Выпал(а) ${outcome==='orel'?'Орёл':'Решка'} — не угадал. Ставка ${lost} ₡ сгорела.`;
+      coinResult.className = 'result-msg lose';
+      endStreakUI();
+      coinFlipBtn.disabled = false;
+    }
+  }, 1650);
+}
+
+coinFlipBtn.addEventListener('click', ()=>{
+  const bet = Math.max(10, Math.floor(Number(coinBetInput.value)||0));
+  if(bet > balance){ coinResult.textContent='Недостаточно ₡ на балансе.'; coinResult.className='result-msg lose'; return; }
+  balance -= bet; saveBalance();
+  doFlip(bet);
+});
+
+streakContinueBtn.addEventListener('click', ()=>{
+  doFlip(0);
+});
+
+streakCashoutBtn.addEventListener('click', ()=>{
+  balance += streakWinAmount; saveBalance();
+  coinResult.textContent = `Забрал серию из ${streakWins} побед: +${streakWinAmount} ₡`;
+  coinResult.className = 'result-msg win';
+  endStreakUI();
+  coinFlipBtn.disabled = false;
+});
+
+/* ================= LUCKY JET (непрерывные раунды) ================= */
+const jetBetInput = document.getElementById('jetBet');
+const jetStartBtn = document.getElementById('jetStartBtn');
+const jetCashoutBtn = document.getElementById('jetCashoutBtn');
+const jetMultDisplay = document.getElementById('jetMultDisplay');
+const jetStatus = document.getElementById('jetStatus');
+const jetResult = document.getElementById('jetResult');
+const jetPlane = document.getElementById('jetPlane');
+const jetCanvas = document.getElementById('jetCanvas');
+const jetCtx = jetCanvas.getContext('2d');
+const jetGraph = document.getElementById('jetGraph');
+const jetFlash = document.getElementById('jetFlash');
+const jetHistoryEl = document.getElementById('jetHistory');
+const jetCountdownFill = document.getElementById('jetCountdownFill');
+const jetCountdownBar = document.querySelector('.jet-countdown-bar');
+
+// скорость полёта по "миру" (пикселей в мс) и масштаб роста высоты от логарифма множителя
+const JET_SPEED_X = 0.05;
+const JET_Y_SCALE = 95;
+// после какой доли ширины/высоты видимой области включается "камера" (ракета фиксируется на этой точке)
+const ANCHOR_FRAC = 0.68;
+const JET_COUNTDOWN_MS = 6000;
+const JET_PAUSE_MS = 2600;
+
+let jetPhase = 'waiting'; // 'waiting' | 'flying' | 'ended'
+let jetHistory = [];
+let jetBetPlaced = false, jetBetAmount = 0, jetCashedOut = false, jetCashOutMult = 0;
+let jetRunning = false, jetStartTime = 0, jetCrashPoint = 1, jetCurrentMult = 1, jetWorldPath = [];
+let jetCountdownRemain = JET_COUNTDOWN_MS, jetCountdownTimer = null;
+
+function resizeCanvas(){ jetCanvas.width = jetCanvas.parentElement.clientWidth; jetCanvas.height = jetCanvas.parentElement.clientHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function rollCrashPoint(){
+  const r = Math.random();
+  const raw = 0.99/(1-r);
+  return Math.max(1.01, Math.floor(raw*100)/100);
+}
+
+function historyClassFor(mult){
+  if(mult < 1.5) return 'lo';
+  if(mult < 3) return 'mid';
+  if(mult < 10) return 'hi';
+  return 'mega';
+}
+function pushHistory(mult){
+  jetHistory.unshift(mult);
+  if(jetHistory.length > 12) jetHistory.pop();
+  jetHistoryEl.innerHTML = '';
+  jetHistory.forEach(m=>{
+    const span = document.createElement('span');
+    span.className = 'pill ' + historyClassFor(m);
+    span.textContent = '×' + m.toFixed(2);
+    jetHistoryEl.appendChild(span);
+  });
+}
+
+function renderJetControls(){
+  if(jetPhase === 'waiting'){
+    jetBetInput.disabled = jetBetPlaced;
+    jetStartBtn.style.display = 'inline-block';
+    jetStartBtn.disabled = false;
+    jetStartBtn.textContent = jetBetPlaced ? 'Отменить ставку' : 'Поставить';
+    jetCashoutBtn.style.display = 'none';
+  } else if(jetPhase === 'flying'){
+    jetStartBtn.style.display = 'none';
+    jetCashoutBtn.style.display = 'inline-block';
+    if(!jetBetPlaced){
+      jetCashoutBtn.disabled = true;
+      jetCashoutBtn.textContent = 'Вы не участвуете';
+    } else if(jetCashedOut){
+      jetCashoutBtn.disabled = true;
+      jetCashoutBtn.textContent = `Забрано ×${jetCashOutMult.toFixed(2)} ✅`;
+    } else {
+      jetCashoutBtn.disabled = false;
+      jetCashoutBtn.textContent = `Забрать ${Math.floor(jetBetAmount*jetCurrentMult)} ₡`;
+    }
+  } else { // ended
+    jetStartBtn.style.display = 'none';
+    jetCashoutBtn.style.display = 'inline-block';
+    jetCashoutBtn.disabled = true;
+  }
+}
+
+jetStartBtn.addEventListener('click', ()=>{
+  if(jetPhase !== 'waiting') return;
+  if(!jetBetPlaced){
+    const bet = Math.max(10, Math.floor(Number(jetBetInput.value)||0));
+    if(bet > balance){ jetResult.textContent='Недостаточно ₡ на балансе.'; jetResult.className='result-msg lose'; return; }
+    balance -= bet; saveBalance();
+    jetBetPlaced = true; jetBetAmount = bet;
+    jetResult.textContent = `Ставка ${bet} ₡ принята. Ждём старта раунда...`;
+    jetResult.className = 'result-msg';
+  } else {
+    balance += jetBetAmount; saveBalance();
+    jetResult.textContent = 'Ставка отменена, деньги возвращены.';
+    jetResult.className = 'result-msg';
+    jetBetPlaced = false; jetBetAmount = 0;
+  }
+  renderJetControls();
+});
+
+jetCashoutBtn.addEventListener('click', ()=>{
+  if(jetPhase !== 'flying' || !jetBetPlaced || jetCashedOut) return;
+  jetCashedOut = true;
+  jetCashOutMult = jetCurrentMult;
+  const win = Math.floor(jetBetAmount * jetCurrentMult);
+  balance += win; saveBalance();
+  jetResult.textContent = `Забрал на ×${jetCurrentMult.toFixed(2)}: +${win} ₡. Раунд летит дальше — досмотри, чем закончится.`;
+  jetResult.className = 'result-msg win';
+  renderJetControls();
+});
+
+function startWaitingPhase(){
+  jetPhase = 'waiting';
+  jetBetPlaced = false; jetBetAmount = 0; jetCashedOut = false; jetCashOutMult = 0;
+  jetCurrentMult = 1; jetWorldPath = [];
+  jetMultDisplay.textContent = '1.00×';
+  jetPlane.textContent = '🚀';
+  jetPlane.style.left = '20px'; jetPlane.style.top = (jetCanvas.height-20)+'px';
+  jetCtx.clearRect(0,0,jetCanvas.width,jetCanvas.height);
+  jetCountdownBar.style.display = 'block';
+  jetCountdownRemain = JET_COUNTDOWN_MS;
+  jetCountdownFill.style.width = '100%';
+  jetStatus.textContent = `Приём ставок: ${(jetCountdownRemain/1000).toFixed(1)}с`;
+  renderJetControls();
+
+  clearInterval(jetCountdownTimer);
+  jetCountdownTimer = setInterval(()=>{
+    jetCountdownRemain -= 100;
+    const pct = Math.max(0, jetCountdownRemain/JET_COUNTDOWN_MS*100);
+    jetCountdownFill.style.width = pct + '%';
+    jetStatus.textContent = `Приём ставок: ${Math.max(0,jetCountdownRemain/1000).toFixed(1)}с`;
+    if(jetCountdownRemain <= 0){
+      clearInterval(jetCountdownTimer);
+      startFlyingPhase();
+    }
+  }, 100);
+}
+
+function startFlyingPhase(){
+  jetPhase = 'flying';
+  jetCountdownBar.style.display = 'none';
+  resizeCanvas();
+  jetCrashPoint = rollCrashPoint();
+  jetCurrentMult = 1;
+  jetStartTime = performance.now();
+  jetWorldPath = [];
+  jetStatus.textContent = jetBetPlaced ? 'В полёте...' : 'В полёте... (вы не участвуете в этом раунде)';
+  jetPlane.textContent = '🚀';
+  jetRunning = true;
+  jetCtx.clearRect(0,0,jetCanvas.width,jetCanvas.height);
+  renderJetControls();
+  requestAnimationFrame(tickJet);
+}
+
+function tickJet(){
+  if(!jetRunning) return;
+  const elapsed = performance.now() - jetStartTime;
+  jetCurrentMult = Math.pow(1.00016, elapsed);
+  jetMultDisplay.textContent = jetCurrentMult.toFixed(2)+'×';
+  drawJetFrame(elapsed);
+  if(jetBetPlaced && !jetCashedOut) renderJetControls();
+  if(jetCurrentMult >= jetCrashPoint){ crashJet(); return; }
+  requestAnimationFrame(tickJet);
+}
+
+function drawJetFrame(elapsed){
+  const w = jetCanvas.width, h = jetCanvas.height;
+  const availW = w - 40, availH = h - 40;
+
+  // мировые координаты ракеты (растут без ограничений, экран сам подстроится под них)
+  const worldX = elapsed * JET_SPEED_X;
+  const worldY = JET_Y_SCALE * Math.log(jetCurrentMult);
+  jetWorldPath.push([worldX, worldY]);
+
+  // "камера": пока ракета не долетела до ANCHOR_FRAC экрана — обычное 1:1 движение.
+  // как только приближается к этой точке — вид расширяется, и ракета остаётся на месте,
+  // а фон/траектория визуально "уезжают" под неё — это и даёт эффект следования камеры.
+  const viewW = Math.max(availW, worldX / ANCHOR_FRAC);
+  const viewH = Math.max(availH, worldY / ANCHOR_FRAC);
+
+  const toScreen = ([wx, wy]) => [
+    20 + (wx / viewW) * availW,
+    (h - 20) - (wy / viewH) * availH
+  ];
+
+  jetCtx.clearRect(0,0,w,h);
+  jetCtx.save();
+  jetCtx.shadowColor = 'rgba(47,230,194,0.9)';
+  jetCtx.shadowBlur = 12;
+  jetCtx.strokeStyle = '#2FE6C2';
+  jetCtx.lineWidth = 3;
+  jetCtx.beginPath();
+  jetWorldPath.forEach((p,i)=>{
+    const [px,py] = toScreen(p);
+    i===0 ? jetCtx.moveTo(px,py) : jetCtx.lineTo(px,py);
+  });
+  jetCtx.stroke();
+  jetCtx.restore();
+
+  const [x,y] = toScreen(jetWorldPath[jetWorldPath.length-1]);
+  let angle = -20;
+  if(jetWorldPath.length>3){
+    const [px1,py1] = toScreen(jetWorldPath[jetWorldPath.length-4]);
+    angle = Math.atan2(y-py1, x-px1) * 180/Math.PI;
+  }
+  jetPlane.style.left = (x-12)+'px';
+  jetPlane.style.top = (y-12)+'px';
+  jetPlane.style.transform = `rotate(${angle}deg)`;
+}
+
+function crashJet(){
+  jetRunning = false;
+  jetPhase = 'ended';
+  jetStatus.textContent = `Улетела на ×${jetCrashPoint.toFixed(2)} 💥`;
+  jetPlane.textContent = '💥';
+  jetGraph.classList.add('shake');
+  jetFlash.classList.add('active');
+  setTimeout(()=>{ jetGraph.classList.remove('shake'); jetFlash.classList.remove('active'); }, 500);
+  pushHistory(jetCrashPoint);
+
+  if(jetBetPlaced && !jetCashedOut){
+    jetResult.textContent = `Не успел забрать — крах на ×${jetCrashPoint.toFixed(2)}. Ставка ${jetBetAmount} ₡ сгорела.`;
+    jetResult.className = 'result-msg lose';
+  } else if(jetBetPlaced && jetCashedOut){
+    jetResult.textContent = `Ты забрал на ×${jetCashOutMult.toFixed(2)}. Раунд долетел до ×${jetCrashPoint.toFixed(2)}.`;
+    jetResult.className = 'result-msg win';
+  } else {
+    jetResult.textContent = `Раунд завершён на ×${jetCrashPoint.toFixed(2)}.`;
+    jetResult.className = 'result-msg';
+  }
+  renderJetControls();
+  setTimeout(startWaitingPhase, JET_PAUSE_MS);
+}
+
+// игра работает непрерывно с момента загрузки страницы, независимо от того, открыта ли вкладка
+startWaitingPhase();
+
+/* ===== Telegram Web App интеграция ===== */
+(function initTelegram(){
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if(!tg) return; // если открыли просто в браузере — работает как обычно
+  tg.ready();
+  tg.expand(); // разворачиваем на весь экран
+  try{
+    document.body.style.background = tg.themeParams.bg_color ? tg.themeParams.bg_color : '';
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
